@@ -3,7 +3,8 @@ const router = express.Router()
 const db = require('../db')
 
 router.get('/', (req, res) => {
-  const { Id_Patient, Date_Consultation } = req.query
+  // Filtres du guide : ?code_pat=...&code_med=...
+  const { code_pat, code_med, Date_Consultation } = req.query
 
   let sql = `
     SELECT
@@ -14,6 +15,8 @@ router.get('/', (req, res) => {
       p.Sexe,
       p.Tel AS Tel_Patient,
       c.Nom_Prenom_medecin,
+      m.code_med,
+      m.specialite,
       c.Telephone,
       c.Poids,
       c.Taille_cm,
@@ -21,13 +24,18 @@ router.get('/', (req, res) => {
       c.Date_Consultation
     FROM consultation c
     LEFT JOIN patient p ON c.Id_Patient = p.Id_Patient
+    LEFT JOIN medecin m ON CONCAT(m.nom, ' ', m.prenom) = c.Nom_Prenom_medecin
     WHERE 1=1
   `
   const params = []
 
-  if (Id_Patient) {
+  if (code_pat) {
     sql += ' AND c.Id_Patient = ?'
-    params.push(Number(Id_Patient))
+    params.push(Number(code_pat))
+  }
+  if (code_med) {
+    sql += ' AND m.code_med = ?'
+    params.push(code_med)
   }
   if (Date_Consultation) {
     sql += ' AND c.Date_Consultation = ?'
@@ -82,8 +90,8 @@ router.post('/', (req, res) => {
   } = req.body
 
   const dateCons = Date_Consultation || new Date().toISOString().slice(0, 10)
-  const poidsVal = Poids !== undefined && Poids !== '' ? Number(Poids) : null
-  const tailleVal = Taille_cm !== undefined && Taille_cm !== '' ? Number(Taille_cm) : null
+  const poidsVal = Poids == null || Poids === '' ? null : Number(Poids)
+  const tailleVal = Taille_cm == null || Taille_cm === '' ? null : Number(Taille_cm)
 
   const sql = `
     INSERT INTO consultation
@@ -123,8 +131,8 @@ router.put('/:no_Consultation', (req, res) => {
     Date_Consultation
   } = req.body
 
-  const poidsVal = Poids !== undefined && Poids !== '' ? Number(Poids) : null
-  const tailleVal = Taille_cm !== undefined && Taille_cm !== '' ? Number(Taille_cm) : null
+  const poidsVal = Poids == null || Poids === '' ? null : Number(Poids)
+  const tailleVal = Taille_cm == null || Taille_cm === '' ? null : Number(Taille_cm)
 
   const sql = `
     UPDATE consultation
@@ -169,6 +177,8 @@ router.delete('/:no_Consultation', (req, res) => {
     'DELETE FROM consultation WHERE no_Consultation = ?',
     [Number(no_Consultation)],
     (err, result) => {
+      if (err && err.code === 'ER_ROW_IS_REFERENCED_2')
+        return res.status(500).json({ error: 'Impossible de supprimer : cette consultation a encore des prescriptions.' })
       if (err) return res.status(500).json({ error: err.message })
       if (result.affectedRows === 0)
         return res.status(404).json({ error: 'Consultation introuvable' })

@@ -1,122 +1,73 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from "react";
+import { Navigate, Route, Routes } from "react-router";
+import "./App.css";
+import Layout from "./components/Layout";
+import Connexion from "./components/Connexion";
+import Patient from "./components/Patient";
+import Medecin from "./components/Medecin";
+import Consultation from "./components/Consultation";
+import Prescription from "./components/Prescription";
+import Utilisateur from "./components/Utilisateur";
 
 function App() {
-  const [count, setCount] = useState(0)
+  const apiUrl = "http://localhost:3000/api";
+
+  // Utilisateur connecté (gardé dans le navigateur pour rester connecté après un rechargement)
+  const [utilisateur, setUtilisateur] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("utilisateur"));
+    } catch {
+      return null;
+    }
+  });
+
+  function Connecter(u) {
+    setUtilisateur(u);
+    try {
+      localStorage.setItem("utilisateur", JSON.stringify(u));
+    } catch (error) {
+      console.log({ error });
+    }
+  }
+
+  function Deconnecter() {
+    setUtilisateur(null);
+    try {
+      localStorage.removeItem("utilisateur");
+    } catch (error) {
+      console.log({ error });
+    }
+  }
+
+  // Pas connecté : seule la page de connexion est accessible
+  if (!utilisateur) {
+    return (
+      <Routes>
+        <Route path="*" element={<Connexion apiUrl={apiUrl} onConnexion={Connecter} />} />
+      </Routes>
+    );
+  }
 
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+      <Layout utilisateur={utilisateur} onDeconnexion={Deconnecter} />
+      <div className="container">
+        <Routes>
+          <Route path="/patients" element={<Patient apiUrl={apiUrl} />} />
+          <Route path="/medecins" element={<Medecin apiUrl={apiUrl} />} />
+          <Route path="/consultations" element={<Consultation apiUrl={apiUrl} />} />
+          <Route path="/prescriptions" element={<Prescription apiUrl={apiUrl} />} />
+          <Route
+            path="/utilisateurs"
+            element={
+              <Utilisateur apiUrl={apiUrl} utilisateurConnecte={utilisateur} onModifierSoi={Connecter} />
+            }
+          />
+          <Route path="*" element={<Navigate to="/patients" />} />
+        </Routes>
+      </div>
     </>
-  )
+  );
 }
 
-export default App
+export default App;

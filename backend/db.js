@@ -4,7 +4,8 @@ const con = mysql.createConnection({
   host: 'localhost',
   user: 'root',
   password: '',
-  database: 'gestion_hopital'
+  database: 'gestion_hopital',
+  dateStrings: true
 })
 
 con.connect((err) => {

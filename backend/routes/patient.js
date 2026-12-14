@@ -3,10 +3,10 @@ const router = express.Router()
 const db = require('../db')
 
 router.get('/', (req, res) => {
-  const { Sexe } = req.query
+  const { sexe } = req.query // filtre du guide : ?sexe=Masculin
 
-  if (Sexe) {
-    db.query('SELECT * FROM patient WHERE Sexe = ? ORDER BY Id_Patient DESC', [Sexe], (err, results) => {
+  if (sexe) {
+    db.query('SELECT * FROM patient WHERE Sexe = ? ORDER BY Id_Patient DESC', [sexe], (err, results) => {
       if (err) return res.status(500).json({ error: err.message })
       res.json(results)
     })
@@ -80,6 +80,8 @@ router.put('/:Id_Patient', (req, res) => {
 router.delete('/:Id_Patient', (req, res) => {
   const { Id_Patient } = req.params
   db.query('DELETE FROM patient WHERE Id_Patient = ?', [Number(Id_Patient)], (err, result) => {
+    if (err && err.code === 'ER_ROW_IS_REFERENCED_2')
+      return res.status(500).json({ error: 'Impossible de supprimer : ce patient a encore des consultations.' })
     if (err) return res.status(500).json({ error: err.message })
     if (result.affectedRows === 0) return res.status(404).json({ error: 'Patient introuvable' })
     res.json({ message: 'Patient supprimé !' })
